@@ -23,7 +23,7 @@ def compile_page():
         data=code(path).encode() if key=='worker' else get(path)
         if key!='spanish':data=gzip.compress(data,mtime=0)
         vendor+='<script type="application/octet-stream" id="'+key+'">'+b64(data)+'</script>\n'
-    for k,v in dict(style=code('style.css'),font=b64(get('@fontsource-variable/manrope/files/manrope-latin-wght-normal.woff2')),art=code('art.svg'),licenses=escape('\n\n'.join(licenses)),vendor=vendor,code='\n'.join(code(p+'.js') for p in ['icons','read','excel','scan','app'])).items():
+    for k,v in dict(style=code('style.css'),font=b64(get('@fontsource-variable/manrope/files/manrope-latin-wght-normal.woff2')),art=code('art.svg'),licenses=escape('\n\n'.join(licenses)),vendor=vendor,code='\n'.join(code(p+'.js') for p in ['icons','read','items','excel','photo','scan','editor','app'])).items():
         html=html.replace('@@'+k+'@@',v)
     return html
 if __name__=='__main__':

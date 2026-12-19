@@ -27,7 +27,7 @@ async function recognize(canvas,mode='6'){
     engine.onmessage=({data})=>{
       if(data.error)return fail(Error(data.error));
       if('progress' in data)return progress?.('Leyendo texto · '+data.progress+' %');
-      clearTimeout(timer);resolve(data.text);
+      clearTimeout(timer);resolve(data);
     };
     engine.postMessage({png,lang,mode},[png]);
   });
@@ -38,7 +38,7 @@ function canvasOf(w,h){
 }
 async function fromFile(blob){
   const img=await createImageBitmap(blob);
-  const k=Math.min(2,Math.max(1,1350/img.width),3000/Math.max(img.width,img.height),Math.sqrt(5200000/(img.width*img.height)));
+  const k=Math.min(1,4500/Math.max(img.width,img.height),Math.sqrt(6500000/(img.width*img.height)));
   const c=canvasOf(img.width*k,img.height*k);
   c.getContext('2d').drawImage(img,0,0,c.width,c.height);img.close();return c;
 }
@@ -85,27 +85,39 @@ function readCode(c){
 async function scan(canvas,digital='',retry=false){
   const image=await asBlob(canvas);
   progress?.('Buscando código QR');
-  const qr=readCode(canvas);
-  let raw=digital,data=parseReceipt(raw,qr),source='PDF',error='';
-  if(retry||!data.shop||!data.date||data.total===null||digital.length<35){
-    progress?.('Preparando lector en español');
-    const copy=canvasOf(canvas.width,canvas.height),ctx=copy.getContext('2d');
-    ctx.filter=retry?'grayscale(1) contrast(155%)':'grayscale(1) contrast(112%)';
-    ctx.drawImage(canvas,0,0);
-    try{
-      const ocr=await recognize(copy,retry?'11':'6');
-      const other=parseReceipt(ocr,qr);
-      if(digital){
-        for(let key of ['date','shop','number','ruc','total','tax'])if(data[key]===''||data[key]===null)data[key]=other[key];
-        data.category=guess(data.shop);raw+='\n\n'+ocr;source='PDF + OCR';
-      }else{raw=ocr;data=other;source='OCR'}
-    }catch{
-      error='No se pudo leer el texto. Completa los datos manualmente.';
-      source=digital?'PDF':'Imagen';
-    }
-    copy.width=0;
+  const qr=readCode(canvas),choices=[];
+  function candidate(raw,source,confidence){
+    const r={...parseReceipt(raw,qr),raw,source,confidence};
+    choices.push(r);return r;
   }
-  if(qr)source='QR + '+source;
+  let error='';
+  const pdf=digital.trim()?candidate(digital,'PDF',null):null;
+  if(!pdf||!pdf.items.length||audit(pdf).balance!==0||retry){
+    const factor=Math.min(canvas.width<480?3:canvas.width<900?2:1,Math.max(1,Math.floor(Math.min(4500/canvas.height,Math.sqrt(5700000/(canvas.width*canvas.height))))));
+    const base=factor>1?enlarge(canvas,factor):canvas;
+    for(let pass of (retry?[3,1,2]:[1,3])){
+      progress?.(choices.length?'Comprobando el detalle con otra lectura…':'Preparando imagen…');
+      const copy=canvasOf(base.width,base.height);
+      copy.getContext('2d').drawImage(base,0,0);
+      try{
+        processImage(copy,pass);
+        const result=await recognize(copy,pass===2?'11':'6');
+        candidate(result.text,'OCR',result.confidence);
+        const positioned=aligned(result.tsv);
+        if(positioned.trim()!==result.text.trim())candidate(positioned,'OCR',result.confidence);
+        const best=chooseRead(choices),a=audit(best);
+        if(!retry&&best.items.length&&a.balance===0&&!a.mismatch&&best.items.every(p=>!productIssue(p)||p.flag==='Unidad supuesta'))break;
+        if(!retry&&!best.items.length&&best.total!=null&&result.confidence>=87&&best.number&&best.date)break;
+      }catch{
+        if(!choices.length)error='No se pudo leer la imagen. Puedes completar el detalle manualmente.';
+        break;
+      }finally{copy.width=0}
+    }
+    if(base!==canvas)base.width=0;
+  }
+  if(!choices.length)candidate('','Imagen',null);
+  const best=chooseRead(choices);
+  if(qr)best.source='QR + '+best.source;
   canvas.width=0;
-  return {...data,image,source,raw,error,reviewed:false};
+  return {...best,image,error,reviewed:false,qr};
 }

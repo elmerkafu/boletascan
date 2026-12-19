@@ -40,25 +40,49 @@ function getAmounts(line){
 function parseReceipt(text,qr=null){
   const lines=text.split(/\r?\n/).map(s=>s.trim().replace(/\s+/g,' ')).filter(Boolean);
   const t=clean(lines.join('\n')), ar=t.split('\n');
-  const shop=lines.slice(0,9).find(s=>s.length>=3&&/[a-záéíóúñ]{3}/i.test(s)&&
+  let shop=lines.slice(0,9).find(s=>s.length>=3&&/[a-záéíóúñ]{3}/i.test(s)&&
     !/^(?:av\.?|jr\.?|calle|local|dir\.?|direccion|tienda n|urb\.?|mz\.?|sucursal|telefono|tel\.?|cajero|señor|senor|cliente|dni|www|https?|cantidad|pago|item|vendedor|descripcion|caja|efectivo|tarjeta|serie|copia|vuelto)\b|boleta|factura|r\.?\s*u\.?\s*c\b|fecha|nota de|electronica|total|igv|comprobante|ticket|autorizado|consumidor final|emision|\d{6}|representacion impresa|^s\s*\/|^son:|^hora\b/i.test(clean(s)))||'';
+  shop=shop.replace(/^[^a-záéíóúñ0-9]+/i,'').replace(/\s+[-|]\s*$/,'').trim();
+  if(/^plaza\s*[vy]ea\b/.test(clean(shop)))shop='Plaza Vea';
+  if(/^[\d\s|.,]+$/.test(shop)||/\d[.,]\d\d$/.test(shop)||/^\d{5,}/.test(shop))shop='';
   let ruc=(t.match(/\br\.?\s*u\.?\s*c\.?[\s:#-]*(\d(?:[ \t]?\d){10})\b/)?.[1]||t.match(/\b(?:20|10|15|17)\d{9}\b/)?.[0]||'').replace(/\s/g,'');
-  const serial=t.match(/\b([bf][a-z0-9]{3}|\d{3,4})[ \t]*(?:-|–|—|n[º°o.]*)[ \t]*(\d{3,10})\b/i)||t.match(/\b([bf][a-z0-9]{3})[ \t]+(\d{3,10})\b/i);
+  const serial=t.match(/\b([bf][a-z0-9]{3}|\d{3,4}(?=[ \t]*[-–—]\d{4,}))[ \t]*(?:-|–|—|n[º°o.]*)[ \t]*(\d{1,10})\b/i)||t.match(/\b([bf][a-z0-9]{3})[ \t]+(\d{3,10})\b/i);
   let date=iso(ar.find(l=>/emision|fecha/.test(l)&&iso(l))||'')||iso(t);
-  let total=null,tax=null,rank=0;
+  let total=null,tax=null,taxCheck=false;
+  const totals=[];
+  let sub=null;
+  const normalized=ar.map(l=>l.replace(/t[o0][trf][a4][1li]/g,'total').replace(/i\.?\s*g\.?\s*v\.?/g,'igv').replace(/(\d)[;:](\d{2})\b/g,'$1.$2'));
+  const values=normalized.map(l=>decimalTokens(cleanLine(l)).at(-1)?.v??null);
   ar.forEach((l,i)=>{
-    const a=l.replace(/i\.?\s*g\.?\s*v\.?/g,'igv').replace(/t[o0]ta[1li]/g,'total');
+    const a=normalized[i];
+    if(/sub\s*total/.test(a))sub=values[i];
     if(/\bigv\b/.test(a)&&!/inclu|gravada|exonerada/.test(a)){
       const ig=getAmounts(a.replace(/18(?:[.,]00)?\s*%/,'')).at(-1);
       if(ig!=null)tax=ig;
     }
-    if(/sub\s*total|op\.?\s*grav|total (?:de )?(?:art|item|producto|desc|ahorro|impuesto|igv|operac|grav|inafec|exon|venta grav|cantidad)|vuelto|redondeo/.test(a))return;
+    if(/sub\s*total|op\.?\s*grav|total (?:de )?(?:unid|bolsas|art|item|producto|desc|ahorro|impuesto|igv|operac|grav|inafec|exon|venta grav|cantidad)|vuelto|redondeo/.test(a))return;
     let score=/total a pagar|importe total|monto total|total venta|total pagado/.test(a)?4:/\btotal\b/.test(a)?3:/\ba pagar\b|^importe\b/.test(a)?2:0;
-    if(!score||score<rank)return;
+    if(!score)return;
     let v=getAmounts(a).at(-1);
     if(v==null&&/^(?:s\s*\/\.?|us\$|\$)?\s*[\d,.]+$/i.test(ar[i+1]||''))v=getAmounts(ar[i+1]).at(-1);
-    if(v!=null){total=v;rank=score}
+    if(v!=null&&!(a.includes('importe')&&/descrip|cantidad|precio|codigo/.test(a))){
+      const quality=score+(values[i]!=null?5:0);
+      totals.push({value:v,quality});
+    }
   });
+  if(totals.length){
+    for(let candidate of totals)candidate.quality+=Math.min(3,values.filter(v=>v===candidate.value).length);
+    total=totals.sort((a,b)=>b.quality-a.quality)[0].value;
+  }
+  if(total==null&&sub!=null&&values.filter(v=>v===sub).length>=2)total=sub;
+  if(!qr&&total!=null&&tax==null){
+    for(let i=0;i<ar.length-1;i++){
+      if(/gravada|cravada|gr[áa]vada/.test(ar[i])&&values[i]!=null&&values[i+1]!=null&&
+       cents(values[i])+cents(values[i+1])===cents(total)&&cents(values[i]*.18)===cents(values[i+1])){
+        tax=values[i+1];taxCheck=true;
+      }
+    }
+  }
   const currency=/\busd\b|us\s*\$|dolares|^\s*total\s*:?\s*\$/m.test(t)?'USD':'PEN';
   const data={shop,ruc,number:serial?serial[1].toUpperCase()+'-'+serial[2]:'',date,total,tax,category:guess(shop),currency,note:''};
   if(qr){
@@ -67,6 +91,8 @@ function parseReceipt(text,qr=null){
     if(printed.replace(/-0+/,'-')===qr.number.toUpperCase().replace(/-0+/,'-'))data.number=printed;
   }
   if(data.total!==null&&data.tax>data.total)data.tax=null;
+  Object.assign(data,extractItems(text,data.category),{taxCheck});
+  reconcileAmounts(data);
   return data;
 }
 function ambiguous(r){

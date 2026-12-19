@@ -15,8 +15,8 @@ self.onmessage=async({data})=>{
     moduleOCR.FS.writeFile('/input',new Uint8Array(data.png));
     if(api.SetImageFile(1,0)===1)throw Error('Imagen no reconocida');
     api.Recognize(null);
-    const text=api.GetUTF8Text();
+    const text=api.GetUTF8Text(),tsv=api.GetTSVText(),confidence=api.MeanTextConf();
     moduleOCR.FS.unlink('/input');
-    postMessage({text});
+    postMessage({text,tsv,confidence});
   }catch(e){postMessage({error:String(e)})}
 };
