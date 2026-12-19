@@ -1,0 +1,18 @@
+<svg viewBox="0 0 248 204" xmlns="http://www.w3.org/2000/svg" fill="none" aria-hidden="true">
+<defs>
+<linearGradient id="back" x2="1" y2="1"><stop stop-color="#8ae6bf"/><stop offset="1" stop-color="#30ae85"/></linearGradient>
+<linearGradient id="paperbg" x2=".35" y2="1"><stop stop-color="white"/><stop offset="1" stop-color="#f9fffd"/></linearGradient>
+<linearGradient id="glow"><stop stop-color="#03c987" stop-opacity="0"/><stop offset=".5" stop-color="#03c987" stop-opacity=".47"/><stop offset="1" stop-color="#03c987" stop-opacity="0"/></linearGradient>
+<filter id="shadow" x="-60%" y="-40%" width="220%" height="210%"><feDropShadow dx="1" dy="7" stdDeviation="7" flood-color="#005939" flood-opacity=".16"/></filter>
+</defs>
+<circle cx="122" cy="106" r="90" fill="#daf4e9"/><circle cx="122" cy="106" r="79" stroke="#c1ebd9" stroke-dasharray="3 6"/>
+<g filter="url(#shadow)"><rect x="68" y="39" width="107" height="130" rx="9" transform="rotate(-15 121 104)" fill="url(#back)"/>
+<g transform="rotate(8 125 101)"><path d="M74 37Q74 26 84 26H174Q184 26 184 37V176L173 169L162 176L151 169L140 176L129 169L118 176L107 169L96 176L85 169L74 176Z" fill="url(#paperbg)" stroke="#cce9df"/>
+<rect x="88" y="42" width="28" height="27" rx="7" fill="#dbf7ec"/><text x="93" y="61" font-family="Arial,sans-serif" font-size="16" font-weight="bold" fill="#00835f">S/</text>
+<path d="M126 49h42" stroke="#3c776b" stroke-width="5" stroke-linecap="round"/><path d="M126 60h28M90 84h35m28 0h14M90 97h27m32 0h18M90 110h36m26 0h15" stroke="#b4d3ca" stroke-width="4.5" stroke-linecap="round"/>
+<path d="M88 124h82" stroke="#99bbaf" stroke-width="1.5" stroke-dasharray="4 3"/><path d="M91 136v16m6-16v16m4-16v16m9-16v16m9-16v16m6-16v16m9-16v16m5-16v16m4-16v16m10-16v16m7-16v16m7-16v16" stroke="#518578" stroke-width="2"/><path d="M105 136v16m10-16v16m14-16v16m19-16v16m16-16v16" stroke="#518578" stroke-width="3"/>
+</g></g>
+<path d="M45 68V51q0-8 8-8h16m110 0h16q8 0 8 8v17M45 134v17q0 8 8 8h16m110 0h16q8 0 8-8v-17" stroke="#00865f" stroke-width="4.5" stroke-linecap="round"/>
+<path d="M25 102H224" stroke="url(#glow)" stroke-width="12"/><path d="M35 102H214" stroke="#05c88b" stroke-width="3" stroke-linecap="round"/>
+<path d="M212 17q1 11 11 12-10 2-11 12-2-10-12-12 10-1 12-12M26 116q1 8 9 9-8 1-9 9-1-8-9-9 8-1 9-9" fill="#16b887"/><circle cx="28" cy="77" r="3" fill="#69cfaa"/><circle cx="221" cy="137" r="3.5" fill="#69cfaa"/>
+</svg>

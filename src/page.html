@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="es-PE">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f6f8f8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval' blob:; worker-src blob:; font-src data: blob:; style-src 'unsafe-inline'; img-src blob: data:; connect-src blob: data:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>BoletaScan · Escáner de boletas</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23027b5c'/%3E%3Cpath d='M9 7h14v19l-4-3-3 3-3-3-4 3Z' fill='white'/%3E%3C/svg%3E">
+<style>@@style@@</style>
+</head>
+<body>
+<header><div class="wrap bar"><div class="brand"><svg viewBox="0 0 40 40" width="39" height="39" fill="none" aria-hidden="true"><rect width="40" height="40" rx="11" fill="#007957"/><g stroke="white" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9"><path d="M8 14v-4q0-2 2-2h4m12 0h4q2 0 2 2v4M8 26v4q0 2 2 2h4m12 0h4q2 0 2-2v-4"/><path d="M14 13h12v15l-3-2-3 2-3-2-3 2Z" fill="white"/><path d="M17 17h6m-6 4h4" stroke="#007957"/></g></svg>Boleta<span>Scan</span></div>
+<div class="right"><span class="private"><i data-i="shield"></i>Procesamiento local</span><button id="help" class="plain" aria-label="Cómo funciona"><i data-i="help"></i><span>Cómo funciona</span></button></div></div></header>
+<main class="wrap">
+<h1>Escáner de boletas</h1>
+<p class="lead">Convierte tus fotos y PDF en un solo archivo de Excel.</p>
+<section id="drop" aria-label="Cargar boletas">
+<div class="art">@@art@@</div>
+<div class="pick">
+<h2 id="dropTitle">Arrastra tus boletas aquí</h2>
+<p>JPG, PNG, WEBP o PDF · Varios archivos a la vez</p>
+<div class="buttons"><button class="primary" id="upload"><i data-i="upload"></i>Elegir archivos</button><button id="photo"><i data-i="camera"></i>Tomar foto</button></div>
+</div>
+<input id="files" type="file" multiple hidden accept="image/jpeg,image/png,image/webp,application/pdf,.jpg,.jpeg,.png,.webp,.pdf">
+<input id="snap" type="file" hidden accept="image/*" capture="environment">
+</section>
+<div role="status" id="status" hidden></div>
+<section class="batch" aria-label="Boletas del lote">
+<div class="tools"><div class="title"><h2>Boletas del lote</h2><span id="count">0</span></div>
+<div class="actions"><button class="plain" id="clear" hidden><i data-i="trash"></i>Vaciar lote</button><button id="excel" class="primary" disabled><i data-i="download"></i>Descargar Excel</button></div></div>
+<div class="sheet">
+<div class="grid headings"><span>Comercio</span><span>Fecha</span><span>N.º de boleta</span><span>Categoría</span><span class="amount">Total</span><span>Estado</span><span></span></div>
+<div id="rows"></div>
+<div id="empty"><div class="emptyicon"><i data-i="receipt"></i></div><strong>Aún no hay boletas</strong><p>Cuando agregues archivos, podrás revisar los datos aquí.</p><button class="plain" id="demo"><i data-i="sample"></i>Probar con ejemplos</button></div>
+<div id="summary" hidden><span id="stats"></span><b id="sum"></b></div>
+</div>
+<div class="bottom"><button id="manual" class="plain"><i data-i="plus"></i>Agregar manualmente</button><span><i data-i="lock"></i>El lote se borra al recargar o cerrar la pestaña.</span></div>
+</section>
+</main>
+<dialog id="edit"><form id="form" autocomplete="off">
+<div class="modalhead"><h2>Revisar boleta</h2><button class="square" type="button" data-close aria-label="Cerrar"><i data-i="x"></i></button></div>
+<div class="bodyedit">
+<div class="preview"><div id="paper"><img id="preview" alt="Boleta para verificar"><span id="noimage">Sin imagen</span></div><div id="imageTools"><button type="button" id="zoom" class="plain"><i data-i="zoom"></i>Ampliar</button><button type="button" id="rotate" class="plain"><i data-i="rotate"></i>Girar</button><button type="button" id="retry" class="plain">Releer</button></div></div>
+<div class="fields">
+<div id="origin" class="wide"></div>
+<label class="wide">Comercio<input name="shop" required maxlength="140" placeholder="Nombre del comercio"></label>
+<label>RUC<input name="ruc" inputmode="numeric" maxlength="11" pattern="[0-9]{11}" title="11 dígitos" placeholder="Opcional"></label>
+<label>N.º de boleta<input name="number" maxlength="40" placeholder="B001-000123"></label>
+<label>Fecha<input name="date" type="date" required min="1900-01-01" max="2199-12-31"></label>
+<label>Categoría<select name="category"></select></label>
+<label>Moneda<select name="currency"><option value="PEN">S/ · Soles</option><option value="USD">US$ · Dólares</option></select></label>
+<label>Total<input name="total" required inputmode="decimal" placeholder="0.00"></label>
+<label>IGV<input name="tax" inputmode="decimal" placeholder="Opcional"></label>
+<label>Nota<input name="note" maxlength="240" placeholder="Opcional"></label>
+<details class="wide" id="rawbox"><summary>Ver texto detectado</summary><pre id="raw"></pre></details>
+<div class="wide" id="warning" role="alert"></div>
+</div></div>
+<div class="modalfoot"><button class="plain danger" type="button" id="remove"><i data-i="trash"></i>Eliminar</button><button type="button" data-close>Cancelar</button><button type="submit" class="primary">Guardar</button></div>
+</form></dialog>
+<dialog id="info"><div class="modalhead"><h2>Cómo funciona</h2><button class="square" data-close aria-label="Cerrar"><i data-i="x"></i></button></div>
+<div class="guide"><h3>1. Agrega las boletas</h3><p>Usa una foto por boleta o un PDF con una boleta por página. Incluye los bordes, la fecha, el total y el QR. Si la cámara no aparece, elige una foto guardada.</p>
+<h3>2. Revisa los datos</h3><p>El escáner lee el QR compatible, el texto del PDF o la imagen en español. Abre cada fila para verificar los importes, corregir el comercio y elegir una categoría. Las categorías son sugerencias.</p>
+<h3>3. Descarga el Excel</h3><p>El archivo incluye una fila por boleta y un resumen por categoría y moneda. Si aparece un posible duplicado, revísalo antes de exportar.</p>
+<div class="notice"><b>Solo en tu dispositivo</b><p>Los documentos se procesan en la memoria de esta pestaña. Descarga el Excel antes de recargar o salir. Vaciar el lote no borra tus archivos originales ni las descargas.</p></div>
+<details><summary>Software y licencias</summary><pre id="licenses">@@licenses@@</pre></details></div></dialog>
+<dialog id="confirm"><div class="modalhead"><h2 id="question"></h2></div><p id="message"></p><div class="modalfoot"><button id="cancel">Cancelar</button><button id="yes" class="primary">Aceptar</button></div></dialog>
+<noscript>Activa JavaScript para procesar tus boletas localmente.</noscript>
+<dialog id="camera"><div class="modalhead"><h2>Tomar foto</h2><button data-close class="square" aria-label="Cerrar"><i data-i="x"></i></button></div><video id="video" playsinline autoplay muted style="display:block;width:100%;max-height:60vh"></video><div class="modalfoot"><button id="capture" class="primary"><i data-i="camera"></i>Capturar boleta</button></div></dialog>
+@@vendor@@
+<script>@@code@@</script>
+</body></html>
